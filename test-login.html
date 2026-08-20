@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SeatFlow Login Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+        input {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 10px;
+        }
+        button:hover {
+            background-color: #1d4ed8;
+        }
+        button:disabled {
+            background-color: #93c5fd;
+            cursor: not-allowed;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 4px;
+            display: none;
+        }
+        .success {
+            background-color: #d1fae5;
+            color: #065f46;
+            border: 1px solid #6ee7b7;
+        }
+        .error {
+            background-color: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+        }
+        .info {
+            background-color: #dbeafe;
+            color: #1e40af;
+            border: 1px solid #93c5fd;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+        pre {
+            background: #f9fafb;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 SeatFlow Login Test</h1>
+        <p class="subtitle">Direct API Test - Bypass React App</p>
+        
+        <div class="info">
+            <strong>ℹ️ Purpose:</strong> This page tests if the backend login API works directly, without involving the React frontend. This helps identify if the issue is in the backend or frontend.
+        </div>
+
+        <form id="loginForm">
+            <label for="email">Email:</label>
+            <input type="email" id="email" value="admin@seatflow.demo" required>
+            
+            <label for="password">Password:</label>
+            <input type="password" id="password" value="SeatFlow@2026" required>
+            
+            <button type="submit" id="loginBtn">Test Login</button>
+        </form>
+
+        <div id="result" class="result"></div>
+    </div>
+
+    <script>
+        const form = document.getElementById('loginForm');
+        const resultDiv = document.getElementById('result');
+        const loginBtn = document.getElementById('loginBtn');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            loginBtn.disabled = true;
+            loginBtn.textContent = 'Testing...';
+            resultDiv.style.display = 'none';
+
+            try {
+                console.log('Sending login request...');
+                const response = await fetch('http://localhost:8000/api/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ email, password })
+                });
+
+                console.log('Response status:', response.status);
+                const data = await response.json();
+                console.log('Response data:', data);
+
+                if (response.ok) {
+                    resultDiv.className = 'result success';
+                    resultDiv.style.display = 'block';
+                    resultDiv.innerHTML = `
+                        <h3>✅ Login Successful!</h3>
+                        <p><strong>Status:</strong> ${response.status} OK</p>
+                        <p><strong>Access Token:</strong> ${data.access_token ? data.access_token.substring(0, 50) + '...' : 'Not found'}</p>
+                        <p><strong>User:</strong> ${data.user ? data.user.name : 'Not found'} (${data.user ? data.user.email : 'N/A'})</p>
+                        <p><strong>Role:</strong> ${data.user ? data.user.role : 'N/A'}</p>
+                        <hr>
+                        <h4>Full Response:</h4>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                        <hr>
+                        <p style="margin-top: 15px;"><strong>✅ Conclusion:</strong> Backend API is working perfectly! The issue is in the React frontend.</p>
+                        <p>Next steps:</p>
+                        <ul style="text-align: left; padding-left: 20px;">
+                            <li>Check browser console for JavaScript errors</li>
+                            <li>Verify React app is loaded correctly</li>
+                            <li>Check if button click handler is attached</li>
+                            <li>Try hard refresh (Ctrl+Shift+R)</li>
+                        </ul>
+                    `;
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.style.display = 'block';
+                    resultDiv.innerHTML = `
+                        <h3>❌ Login Failed</h3>
+                        <p><strong>Status:</strong> ${response.status} ${response.statusText}</p>
+                        <p><strong>Error:</strong> ${data.detail || 'Unknown error'}</p>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                        <p style="margin-top: 15px;"><strong>Issue:</strong> Backend returned an error. Check credentials or backend logs.</p>
+                    `;
+                }
+            } catch (error) {
+                console.error('Request failed:', error);
+                resultDiv.className = 'result error';
+                resultDiv.style.display = 'block';
+                resultDiv.innerHTML = `
+                    <h3>❌ Request Failed</h3>
+                    <p><strong>Error:</strong> ${error.message}</p>
+                    <p><strong>Type:</strong> ${error.name}</p>
+                    <hr>
+                    <p style="margin-top: 15px;"><strong>Possible causes:</strong></p>
+                    <ul style="text-align: left; padding-left: 20px;">
+                        <li>Backend is not running (check docker-compose ps)</li>
+                        <li>CORS issue (check backend CORS configuration)</li>
+                        <li>Network connectivity issue</li>
+                        <li>Backend crashed (check docker-compose logs backend)</li>
+                    </ul>
+                    <p><strong>Quick fix:</strong></p>
+                    <pre>docker-compose restart backend</pre>
+                `;
+            } finally {
+                loginBtn.disabled = false;
+                loginBtn.textContent = 'Test Login';
+            }
+        });
+
+        // Show console instructions
+        console.log('%c🧪 SeatFlow Login Test', 'font-size: 20px; font-weight: bold; color: #2563eb;');
+        console.log('Watch this console for detailed request/response information');
+        console.log('Backend API: http://localhost:8000/api/auth/login');
+    </script>
+</body>
+</html>
